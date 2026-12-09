@@ -1,0 +1,39 @@
+name: Android XR prototype
+on:
+  push:
+    branches: [feat/android-xr-workspace]
+    paths: [apps/android-xr/**, .github/workflows/android-xr-prototype.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: orbit-development-signing-v1
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test installable prototype
+        working-directory: apps/android-xr
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-workspace-xr-apk
+          path: apps/android-xr/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbit-verification
+          path: |
+            apps/android-xr/app/build/reports/
+            apps/android-xr/app/build/outputs/logs/
