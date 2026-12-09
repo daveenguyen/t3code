@@ -187,10 +187,16 @@ class WorkspaceActivity : ComponentActivity() {
             return
         }
         val quoted = JSONObject.quote(text)
+        val expectedPage = JSONObject.quote(page)
+        insert.isEnabled = false
+        mic.isEnabled = false
+        transcript.isEnabled = false
         mainBrowser.evaluateJavascript("""
             (() => {
+                if (location.href !== $expectedPage) return false;
                 const editors = [...document.querySelectorAll('[data-testid="composer-editor"][contenteditable="true"]')]
-                    .filter(e => e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true');
+                    .filter(e => e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true'
+                        && e.getAttribute('aria-readonly') !== 'true' && e.getAttribute('data-workspace-unavailable') !== 'true');
                 if (editors.length !== 1) return false;
                 const editor = editors[0];
                 const inputMode = editor.getAttribute('inputmode');
@@ -206,6 +212,9 @@ class WorkspaceActivity : ComponentActivity() {
                 return ok;
             })()
         """.trimIndent()) { result ->
+            insert.isEnabled = !recording
+            mic.isEnabled = true
+            transcript.isEnabled = !recording
             if (result == "true") {
                 transcript.setText("")
                 draftPage = null
