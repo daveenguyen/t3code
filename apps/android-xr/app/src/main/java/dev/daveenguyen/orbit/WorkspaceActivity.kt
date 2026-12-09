@@ -15,6 +15,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -47,9 +49,22 @@ class WorkspaceActivity : ComponentActivity() {
     private var trustedOrigin: String? = null
     private var draftPage: String? = null
     private var beforeSpeech = ""
+    private var pendingWebMicrophone: PermissionRequest? = null
+    private var microphoneRequestedForWeb = false
 
     private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) beginDictation() else status.text = "Microphone permission denied. You can enable it in Android Settings → Apps → Orbit Workspace."
+        val webRequest = pendingWebMicrophone
+        val forWeb = microphoneRequestedForWeb
+        microphoneRequestedForWeb = false
+        pendingWebMicrophone = null
+        if (forWeb) {
+            if (webRequest != null) {
+                if (granted && WorkspaceUrls.origin(webRequest.origin.toString()) == trustedOrigin) {
+                    webRequest.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else webRequest.deny()
+            }
+        } else if (granted) beginDictation()
+        if (!granted) status.text = "Microphone permission denied. You can enable it in Android Settings → Apps → Orbit Workspace."
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -238,6 +253,9 @@ class WorkspaceActivity : ComponentActivity() {
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
         webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame && !recording) status.text = "Page could not load. Check the glasses' network connection and the server address."
+            }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (WorkspaceUrls.parse(url) == null) {
@@ -252,6 +270,25 @@ class WorkspaceActivity : ComponentActivity() {
             }
         }
         webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    if (isPreview || recording || WorkspaceUrls.origin(request.origin.toString()) != trustedOrigin ||
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE !in request.resources) {
+                        request.deny()
+                    } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    } else if (pendingWebMicrophone == null) {
+                        pendingWebMicrophone = request
+                        microphoneRequestedForWeb = true
+                        microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                    } else request.deny()
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingWebMicrophone === request) pendingWebMicrophone = null
+            }
+
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
                 if (!isUserGesture) return false
                 val next = browser(true)
@@ -290,7 +327,7 @@ class WorkspaceActivity : ComponentActivity() {
         content.addView(url)
         content.addView(button("Paste link") {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip
-            url.setText(clip?.getItemAt(0)?.coerceToText(this).orEmpty())
+            url.setText(clip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty())
         })
         content.addView(label(if (reference) "Use an address reachable from the glasses. localhost refers to the glasses, not your computer." else "Use your existing server's browser pairing link. The server must be reachable from your glasses (for example over Tailscale).", 14f))
         val dialog = AlertDialog.Builder(this).setTitle(if (reference) "Open preview / reference" else "Connect to T3")
@@ -344,6 +381,8 @@ class WorkspaceActivity : ComponentActivity() {
         if (::previewBrowser.isInitialized) previewBrowser.onResume()
     }
     override fun onDestroy() {
+        pendingWebMicrophone?.deny()
+        pendingWebMicrophone = null
         dictation.close()
         spatial.close()
         mainBrowser.destroy()

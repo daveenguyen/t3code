@@ -56,7 +56,9 @@ This first version uses native Jetpack XR panels around WebViews, rather than mo
 Native mobile client. The companion is a preview/reference browser, not a synchronized detached
 code inspector. Existing web features stay inside the server-provided client. Popup links open
 in the companion; third-party sign-in flows may require pairing directly instead. File picker,
-downloads, and web camera/microphone permission prompts are not implemented in this shell.
+downloads, and web camera permission prompts are not implemented in this shell. Web microphone
+access is supported only for the connected main client, with Android microphone permission;
+it requires a secure origin (HTTPS). Preview pages cannot access the microphone.
 
 The native transcript insertion targets T3's visible editable composer and fails without discarding
 the draft if no single editor is found. A changed conversation requires returning to the original

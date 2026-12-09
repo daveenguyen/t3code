@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: orbit-apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -27,10 +30,20 @@ jobs:
       - name: Build and test installable prototype
         working-directory: apps/android-xr
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+      - name: Verify APK signature and package
+        working-directory: apps/android-xr/app/build/outputs/apk/debug
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app-debug.apk > package.txt
+          sha256sum app-debug.apk > app-debug.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-workspace-xr-apk
-          path: apps/android-xr/app/build/outputs/apk/debug/*.apk
+          path: |
+            apps/android-xr/app/build/outputs/apk/debug/*.apk
+            apps/android-xr/app/build/outputs/apk/debug/*.sha256
+            apps/android-xr/app/build/outputs/apk/debug/package.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
