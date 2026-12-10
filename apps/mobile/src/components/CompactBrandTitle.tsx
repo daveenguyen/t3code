@@ -37,6 +37,9 @@ export function CompactBrandTitle(
     stageLabel !== null &&
     (!props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth);
 
+  if (Constants.expoConfig?.extra?.androidXr === true) {
+    return <Text className="font-t3-medium text-foreground">{Constants.expoConfig.name}</Text>;
+  }
   const title = (
     <View
       onLayout={

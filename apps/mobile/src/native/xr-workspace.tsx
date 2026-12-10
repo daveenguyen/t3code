@@ -33,15 +33,22 @@ export function useXrWorkspace() {
 }
 
 const NativePanel = XR_SUPPORTED
-  ? requireNativeView<ViewProps & { children: ReactNode; onPanelError: () => void }>(
+  ? requireNativeView<ViewProps & { children: ReactNode; side: number; onPanelError: () => void }>(
       "T3XrWorkspace",
     )
   : null;
 
-export function XrInspectorPanel({ children }: { readonly children: ReactNode }) {
+export function XrInspectorPanel({
+  children,
+  side = 1,
+}: {
+  readonly children: ReactNode;
+  readonly side?: number;
+}) {
   if (!NativePanel) return null;
   return (
     <NativePanel
+      side={side}
       onPanelError={() => void native?.exit()}
       style={{ position: "absolute", width: 720, height: 800 }}
     >

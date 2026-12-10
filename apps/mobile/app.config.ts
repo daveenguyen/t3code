@@ -112,7 +112,19 @@ function resolveAppVariant(value: string | undefined): AppVariant {
   }
 }
 
-const variant = VARIANT_CONFIG[APP_VARIANT];
+const baseVariant = VARIANT_CONFIG[APP_VARIANT];
+const variant = xrBuild
+  ? {
+      ...baseVariant,
+      assets: {
+        ...baseVariant.assets,
+        appIcon: "./assets/orbit-icon.png",
+        androidAdaptiveForeground: "./assets/orbit-icon.png",
+        androidAdaptiveBackgroundImage: undefined,
+        androidMonochromeIcon: "./assets/orbit-icon.png",
+      },
+    }
+  : baseVariant;
 // Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
 const HOSTED_APP_HOST = "app.t3.codes";
 const iosBundleIdentifier = isIosPersonalTeamBuild
@@ -480,6 +492,7 @@ const config: ExpoConfig = {
     ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),
   ],
   extra: {
+    androidXr: xrBuild,
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
     relay: {

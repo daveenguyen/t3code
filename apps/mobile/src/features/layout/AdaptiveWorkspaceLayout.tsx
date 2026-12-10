@@ -140,8 +140,8 @@ import {
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
-import { useXrWorkspace, XrInspectorPanel, XrWorkspaceControl } from "../../native/xr-workspace";
-import { InspectorPanes } from "./inspector-host";
+import { useXrWorkspace, XrWorkspaceControl } from "../../native/xr-workspace";
+import { XrWorkspaceInspector } from "./XrWorkspaceInspector";
 
 export { useAdaptiveWorkspaceLayout, useWorkspacePaneState };
 
@@ -404,12 +404,14 @@ function AdaptiveWorkspaceLayoutContent(
   const shouldRenderPrimarySidebar = layout.usesSplitView;
   const fileInspector = useMemo(
     () =>
-      deriveFileInspectorPaneLayout({
-        layout,
-        viewportWidth: width,
-        preferredWidth: fileInspectorPreferredWidth ?? undefined,
-      }),
-    [fileInspectorPreferredWidth, layout, width],
+      xr
+        ? { supported: true, width: 720 }
+        : deriveFileInspectorPaneLayout({
+            layout,
+            viewportWidth: width,
+            preferredWidth: fileInspectorPreferredWidth ?? undefined,
+          }),
+    [fileInspectorPreferredWidth, layout, width, xr],
   );
   const setInspectorWidth = (preferredWidth: number) =>
     setFileInspectorPreferredWidth(
@@ -996,13 +998,30 @@ function AdaptiveWorkspaceLayoutContent(
   const sidebarToggleable = layout.usesSplitView && !primarySidebarPinned && !workspacePage;
   const paneState = useMemo(
     () => ({
-      panes,
+      panes: xr
+        ? {
+            ...panes,
+            auxiliaryPaneVisible:
+              !workspacePage && inspectorActive && fileInspectorPreferredVisible,
+            auxiliaryPaneWidth: 720,
+          }
+        : panes,
       fileInspector,
       primarySidebarSearchQuery,
       sidebarToggleable,
       sidebarByOrientation,
     }),
-    [panes, fileInspector, primarySidebarSearchQuery, sidebarToggleable, sidebarByOrientation],
+    [
+      panes,
+      fileInspector,
+      primarySidebarSearchQuery,
+      sidebarToggleable,
+      sidebarByOrientation,
+      xr,
+      workspacePage,
+      inspectorActive,
+      fileInspectorPreferredVisible,
+    ],
   );
 
   const inspectorSheet = (
@@ -1191,16 +1210,14 @@ function AdaptiveWorkspaceLayoutContent(
             inspectorActive &&
             fileInspectorPreferredVisible &&
             workspaceInspector?.content ? (
-              <XrInspectorPanel>
-                <WorkspaceContentWidthContext value={xrInspectorWidth}>
-                  <WorkspaceSettledContentWidthContext value={720}>
-                    <InspectorPanes
-                      content={workspaceInspector.content}
-                      onClose={() => setFileInspectorPreferredVisible(false)}
-                    />
-                  </WorkspaceSettledContentWidthContext>
-                </WorkspaceContentWidthContext>
-              </XrInspectorPanel>
+              <WorkspaceContentWidthContext value={xrInspectorWidth}>
+                <WorkspaceSettledContentWidthContext value={720}>
+                  <XrWorkspaceInspector
+                    content={workspaceInspector.content}
+                    onClose={() => setFileInspectorPreferredVisible(false)}
+                  />
+                </WorkspaceSettledContentWidthContext>
+              </WorkspaceContentWidthContext>
             ) : null
           ) : (
             <WorkspaceInspectorPane

@@ -80,7 +80,10 @@ class T3XrWorkspaceModule : Module() {
       T3XrPanelView.session = null
       session = null
     }
-    View(T3XrPanelView::class) { Events("onPanelError") }
+    View(T3XrPanelView::class) {
+      Events("onPanelError")
+      Prop("side") { view: T3XrPanelView, side: Float -> view.side = side }
+    }
   }
 }
 
@@ -90,6 +93,7 @@ class T3XrPanelView(context: Context, appContext: AppContext) : ExpoView(context
   companion object { var session: Session? = null }
   private var content: XrReactRoot? = XrReactRoot(context)
   private var panel: PanelEntity? = null
+  var side = 1f
   private val onPanelError by EventDispatcher()
 
   override fun setId(id: Int) { super.setId(id); content?.id = id }
@@ -113,7 +117,7 @@ class T3XrPanelView(context: Context, appContext: AppContext) : ExpoView(context
     try {
     if (panel == null) {
       panel = PanelEntity.create(xr, root, IntSize2d(width, height), "Thread inspector",
-        Pose(Vector3(1.15f, 0f, -1.5f)), xr.scene.activitySpace).also {
+        Pose(Vector3(1.15f * side, 0f, -1.5f)), xr.scene.activitySpace).also {
         it.size = FloatSize2d(1f, height.toFloat() / width)
         it.addComponent(MovableComponent.createSystemMovable(xr))
       }
