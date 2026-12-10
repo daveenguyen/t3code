@@ -31,6 +31,7 @@ import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { Keyboard, Platform, View } from "react-native";
+import { XR_SUPPORTED } from "../../native/xr-workspace";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -546,7 +547,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     setPreviewVideo(null);
     if (wasExpandedBeforePreviewRef.current) {
       setTimeout(() => {
-        if (navigation.isFocused()) inputRef.current?.focus();
+        if (!XR_SUPPORTED && navigation.isFocused()) inputRef.current?.focus();
       }, 100);
     }
   };
@@ -825,6 +826,23 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
+        {XR_SUPPORTED ? (
+          <Button
+            fullWidth
+            label={isVoiceInputPresented ? gt`Stop dictation and review` : gt`Dictate a prompt`}
+            disabled={
+              isVoiceInputPresented
+                ? !voicePresentation.confirmationEnabled
+                : !voiceInput.isAvailable || isSubmissionLocked
+            }
+            onPress={() => {
+              inputRef.current?.blur();
+              Keyboard.dismiss();
+              if (isVoiceInputPresented) voiceInput.stop();
+              else voiceInput.start();
+            }}
+          />
+        ) : null}
         <ComposerSurface
           animateLayout={false}
           style={{

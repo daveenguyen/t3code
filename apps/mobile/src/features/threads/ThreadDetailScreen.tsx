@@ -1,3 +1,4 @@
+import { XR_SUPPORTED } from "../../native/xr-workspace";
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
@@ -576,7 +577,7 @@ function ThreadDetailBody(
   const editingRunId = props.queuedRunEdit?.runId ?? null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the composer editor on the next animation frame when a queued run edit starts
   useEffect(() => {
-    if (editingRunId === null) return;
+    if (editingRunId === null || XR_SUPPORTED) return;
     const frame = requestAnimationFrame(() => composerEditorRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [editingRunId, composerEditorRef]);
@@ -1524,7 +1525,7 @@ function ThreadDetailBody(
       !scope.aborted &&
       selectedThreadKey === scopedThreadKey(message.environmentId, message.threadId)
     ) {
-      composerEditorRef.current?.focus();
+      if (!XR_SUPPORTED) composerEditorRef.current?.focus();
     }
   };
 
@@ -1556,7 +1557,7 @@ function ThreadDetailBody(
       return;
     }
     insertComposerDraftText(props.composerDraftKey, value, target);
-    composerEditorRef.current?.focus();
+    if (!XR_SUPPORTED) composerEditorRef.current?.focus();
   };
 
   const handleUseArtifactTemplate = (template: CodexArtifactTemplate) => {
@@ -1565,7 +1566,7 @@ function ThreadDetailBody(
     const nextDraft = appendCodexArtifactTemplateUsePrompt(draftMessage, template);
     if (nextDraft !== draftMessage) props.onChangeDraftMessage(nextDraft);
     requestAnimationFrame(() => {
-      composerEditorRef.current?.focus();
+      if (!XR_SUPPORTED) composerEditorRef.current?.focus();
       composerEditorRef.current?.setSelection({ start: nextDraft.length, end: nextDraft.length });
     });
   };
