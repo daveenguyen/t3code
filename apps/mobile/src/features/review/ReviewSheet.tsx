@@ -1,4 +1,6 @@
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { useXrWorkspace } from "../../native/xr-workspace";
+import { ThreadRouteScreen } from "../threads/ThreadRouteScreen";
 import { AsyncResult } from "effect/reactivity";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
@@ -406,6 +408,18 @@ type ReviewSheetProps = StaticScreenProps<{
 }>;
 
 export function ReviewSheet(props: ReviewSheetProps) {
+  const xr = useXrWorkspace();
+  return xr ? (
+    <ThreadRouteScreen
+      route={props.route}
+      renderInspector={() => <ReviewSheetContent {...props} spatialInspector />}
+    />
+  ) : (
+    <ReviewSheetContent {...props} />
+  );
+}
+
+function ReviewSheetContent(props: ReviewSheetProps & { readonly spatialInspector?: boolean }) {
   const gt = useGT();
   const reduceMotion = useReduceMotionEnabled();
   const { nativeReviewDiffStyle } = useAppearanceCodeSurface();
@@ -643,7 +657,8 @@ export function ReviewSheet(props: ReviewSheetProps) {
     selectedSection !== null &&
     parsedDiff.kind === "files" &&
     NativeReviewDiffView !== null;
-  const showChangedFilesToggle = panes.supportsAuxiliaryPane && showChangedFilesPane;
+  const showChangedFilesToggle =
+    !props.spatialInspector && panes.supportsAuxiliaryPane && showChangedFilesPane;
 
   const allFilesHidden = reviewFiles.length === 0 && fileFilter.hiddenCount > 0;
   const listHeader = (() => {
@@ -717,7 +732,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
 
   return (
     <>
-      {showChangedFilesPane ? (
+      {showChangedFilesPane && !props.spatialInspector ? (
         <Inspector
           revealKey={`${environmentId}:${threadId}`}
           content={{ active: "changes", panes: [{ key: "changes", render: renderInspector }] }}

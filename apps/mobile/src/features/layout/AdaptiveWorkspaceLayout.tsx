@@ -1001,6 +1001,7 @@ function AdaptiveWorkspaceLayoutContent(
       panes: xr
         ? {
             ...panes,
+            supportsAuxiliaryPane: true,
             auxiliaryPaneVisible:
               !workspacePage && inspectorActive && fileInspectorPreferredVisible,
             auxiliaryPaneWidth: 720,

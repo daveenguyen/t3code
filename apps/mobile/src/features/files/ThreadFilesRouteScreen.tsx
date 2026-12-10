@@ -61,6 +61,7 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { ThreadRouteScreen } from "../threads/ThreadRouteScreen";
+import { useXrWorkspace } from "../../native/xr-workspace";
 import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
 import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
@@ -663,6 +664,20 @@ export function ThreadFilesTreeScreen(props: ThreadFilesRouteScreenProps) {
 }
 
 export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
+  const xr = useXrWorkspace();
+  return xr && props.route.params.threadId ? (
+    <ThreadRouteScreen
+      route={props.route}
+      renderInspector={() => <ThreadFileScreenContent {...props} spatialInspector />}
+    />
+  ) : (
+    <ThreadFileScreenContent {...props} />
+  );
+}
+
+function ThreadFileScreenContent(
+  props: ThreadFileRouteScreenProps & { readonly spatialInspector?: boolean },
+) {
   const navigation = useNavigation();
   const gt = useGT();
   const insets = useSafeAreaInsets();
@@ -907,15 +922,16 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
         }}
       />
     ) : undefined;
-  const inspector = fileInspector.supported ? (
-    <Inspector
-      content={{
-        active: "files",
-        resetKeys: [threadId, cwd],
-        panes: [{ key: "files", render: renderInspector }],
-      }}
-    />
-  ) : null;
+  const inspector =
+    fileInspector.supported && !props.spatialInspector ? (
+      <Inspector
+        content={{
+          active: "files",
+          resetKeys: [threadId, cwd],
+          panes: [{ key: "files", render: renderInspector }],
+        }}
+      />
+    ) : null;
   const withInspector = (content: ReactNode) => (
     <>
       {inspector}

@@ -11,7 +11,8 @@ const ORIENTATION_METHODS = `
   }
 
   private fun applyTabletOrientation() {
-    requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600) {
+    requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600 ||
+      packageManager.hasSystemFeature("android.software.xr.api.spatial")) {
       ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     } else {
       ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
