@@ -49,9 +49,12 @@ jobs:
         with:
           path: apps/mobile/android/app/debug.keystore
           key: orbit-native-development-signing-v1
+      - name: Compile native XR bridge
+        working-directory: apps/mobile/android
+        run: ./gradlew :t3-native-controls:compileReleaseKotlin -PreactNativeArchitectures=arm64-v8a --max-workers=2 --build-cache --console=plain --stacktrace
       - name: Build standalone ARM64 app
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=2 --stacktrace --info --refresh-dependencies
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=2 --build-cache --console=plain --stacktrace
       - name: Verify signature
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose apps/mobile/android/app/build/outputs/apk/release/app-release.apk
