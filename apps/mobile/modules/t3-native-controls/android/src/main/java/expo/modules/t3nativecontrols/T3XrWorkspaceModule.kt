@@ -25,6 +25,7 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.views.ExpoView
+import expo.modules.kotlin.viewevent.EventDispatcher
 import java.util.function.Consumer
 import kotlinx.coroutines.launch
 
@@ -34,6 +35,13 @@ class T3XrWorkspaceModule : Module() {
   private var starting = false
   private val listener = Consumer<Set<SpatialCapability>> {
     active = SpatialCapability.SPATIAL_UI in it
+    if (active) {
+      session?.scene?.mainPanelEntity?.apply {
+        sizeInPixels = IntSize2d(1600, 1200)
+        size = FloatSize2d(1.1f, 0.825f)
+        setPose(Pose(Vector3(0f, 0f, -1.5f)))
+      }
+    }
     sendEvent("onMode", mapOf("active" to active))
   }
 
@@ -57,7 +65,6 @@ class T3XrWorkspaceModule : Module() {
               session = result.session
               T3XrPanelView.session = result.session
               result.session.scene.addSpatialCapabilitiesChangedListener(listener)
-              result.session.scene.mainPanelEntity.sizeInPixels = IntSize2d(1600, 1200)
               result.session.scene.requestFullSpace()
               listener.accept(result.session.scene.spatialCapabilities)
             } else sendEvent("onMode", mapOf("active" to false, "error" to "XR could not start. Keep using the regular layout."))
@@ -73,7 +80,7 @@ class T3XrWorkspaceModule : Module() {
       T3XrPanelView.session = null
       session = null
     }
-    View(T3XrPanelView::class) {}
+    View(T3XrPanelView::class) { Events("onPanelError") }
   }
 }
 
@@ -83,6 +90,7 @@ class T3XrPanelView(context: Context, appContext: AppContext) : ExpoView(context
   companion object { var session: Session? = null }
   private var content: XrReactRoot? = XrReactRoot(context)
   private var panel: PanelEntity? = null
+  private val onPanelError by EventDispatcher()
 
   override fun setId(id: Int) { super.setId(id); content?.id = id }
   override fun addView(child: View?, index: Int) { content?.addView(child, index) }
@@ -102,18 +110,25 @@ class T3XrPanelView(context: Context, appContext: AppContext) : ExpoView(context
     val xr = session ?: return
     val root = content ?: return
     if (!isAttachedToWindow || width <= 0 || height <= 0) return
+    try {
     if (panel == null) {
       panel = PanelEntity.create(xr, root, IntSize2d(width, height), "Thread inspector",
         Pose(Vector3(1.15f, 0f, -1.5f)), xr.scene.activitySpace).also {
         it.size = FloatSize2d(1f, height.toFloat() / width)
         it.addComponent(MovableComponent.createSystemMovable(xr))
       }
-    } else panel?.sizeInPixels = IntSize2d(width, height)
+    } else {
+      panel?.sizeInPixels = IntSize2d(width, height)
+      panel?.parent = xr.scene.activitySpace
+      panel?.setEnabled(true)
+    }
+    } catch (_: Exception) {
+      onPanelError(mapOf("failed" to true))
+    }
   }
   override fun onDetachedFromWindow() {
     panel?.parent = null
-    panel?.removeAllComponents()
-    panel = null
+    panel?.setEnabled(false)
     super.onDetachedFromWindow()
   }
 }

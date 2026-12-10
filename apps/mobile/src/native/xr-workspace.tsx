@@ -33,13 +33,18 @@ export function useXrWorkspace() {
 }
 
 const NativePanel = XR_SUPPORTED
-  ? requireNativeView<ViewProps & { children: ReactNode }>("T3XrWorkspace")
+  ? requireNativeView<ViewProps & { children: ReactNode; onPanelError: () => void }>(
+      "T3XrWorkspace",
+    )
   : null;
 
 export function XrInspectorPanel({ children }: { readonly children: ReactNode }) {
   if (!NativePanel) return null;
   return (
-    <NativePanel style={{ position: "absolute", width: 720, height: 800 }}>
+    <NativePanel
+      onPanelError={() => void native?.exit()}
+      style={{ position: "absolute", width: 720, height: 800 }}
+    >
       <GestureHandlerRootView style={{ width: 720, height: 800 }}>
         <SafeAreaInsetsContext value={{ top: 0, left: 0, bottom: 0, right: 0 }}>
           <View className="flex-1 bg-screen">{children}</View>

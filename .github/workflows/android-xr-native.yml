@@ -17,6 +17,10 @@ jobs:
       APP_VARIANT: preview
       T3CODE_ANDROID_XR: "1"
       T3CODE_MOBILE_UPDATES_ENABLED: "0"
+      # Public client configuration published by app.t3.codes, not account credentials.
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsudDMuY29kZXMk
+      EXPO_PUBLIC_CLERK_JWT_TEMPLATE: t3-relay
+      T3CODE_RELAY_URL: https://relay.t3.codes
       EXPO_NO_GIT_STATUS: "1"
     steps:
       - uses: actions/checkout@v4
